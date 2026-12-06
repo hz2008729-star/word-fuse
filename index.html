@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORD FUSE — the bomb is hungry for words</title>
+<style>
+  :root{
+    --bg:#0d1024; --card:#181c38; --card2:#20264a; --ink:#f5f1e6; --dim:#9aa3c7;
+    --amber:#ffb020; --amber2:#ff7847; --teal:#2dd4bf; --red:#ff5470; --gold:#ffd94d;
+    --good:#3ddc84; --radius:22px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:radial-gradient(1200px 800px at 50% -10%, #232a5e 0%, var(--bg) 55%) fixed;
+    color:var(--ink); min-height:100%; display:flex; justify-content:center;
+    padding:18px 12px 40px;
+  }
+  #danger{position:fixed; inset:0; pointer-events:none; z-index:5; opacity:0;
+    box-shadow:inset 0 0 120px 40px rgba(255,40,60,.55); transition:opacity .18s;}
+  .wrap{width:100%; max-width:560px; position:relative; z-index:2;}
+  header{display:flex; align-items:center; justify-content:space-between; padding:2px 4px 12px;}
+  .logo{font-weight:800; letter-spacing:.14em; font-size:15px;}
+  .logo b{color:var(--amber);}
+  .icon-btn{background:var(--card2); color:var(--ink); border:1px solid #333a6e; border-radius:999px;
+    padding:6px 12px; font-size:12px; cursor:pointer; letter-spacing:.05em;}
+  .icon-btn:hover{border-color:var(--amber);}
+  .card{background:linear-gradient(180deg,var(--card) 0%, #141831 100%); border:1px solid #2b3163;
+    border-radius:var(--radius); padding:26px 24px 24px; box-shadow:0 24px 60px rgba(0,0,0,.45);}
+  .hidden{display:none !important;}
+  h1.title{font-size:44px; line-height:1.02; font-weight:900; letter-spacing:.01em; text-align:center;}
+  h1.title .fuse-word{color:var(--amber); text-shadow:0 0 26px rgba(255,176,32,.45);}
+  .tagline{text-align:center; color:var(--dim); margin:10px 0 20px; font-size:15px;}
+  .howto{background:var(--card2); border:1px solid #313873; border-radius:14px; padding:14px 16px; margin-bottom:20px;}
+  .howto p{font-size:14.5px; line-height:1.55; margin:4px 0;}
+  .howto .k{color:var(--amber); font-weight:700;}
+  .howto .g{color:var(--gold); font-weight:700;}
+  .howto .c{color:var(--teal); font-weight:700;}
+  .btn{display:block; width:100%; border:none; cursor:pointer; border-radius:14px; padding:15px 18px;
+    font-size:17px; font-weight:800; letter-spacing:.03em; margin:10px 0; transition:transform .06s, filter .15s;}
+  .btn:active{transform:scale(.985);}
+  .btn-primary{background:linear-gradient(90deg,var(--amber),var(--amber2)); color:#241300;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent; color:var(--ink); border:1px solid #3a4180;}
+  .btn-ghost:hover{border-color:var(--amber);}
+  .btn small{display:block; font-weight:600; font-size:12px; opacity:.75; letter-spacing:.02em; margin-top:2px;}
+  .best-line{text-align:center; color:var(--dim); font-size:13px; margin-top:8px;}
+  .best-line b{color:var(--gold);}
+
+  /* HUD */
+  .hud{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;}
+  .hud .cell{min-width:86px;}
+  .hud .label{font-size:10.5px; letter-spacing:.16em; color:var(--dim); text-transform:uppercase;}
+  .hud .value{font-size:24px; font-weight:900; line-height:1.1;}
+  .hud .cell.mid{text-align:center;}
+  .hud .cell.right{text-align:right;}
+  #scoreVal{color:var(--amber);}
+  #streakVal{color:var(--teal); font-size:19px; padding-top:4px;}
+  .hearts{font-size:19px; letter-spacing:2px; padding-top:2px;}
+  .hearts .on{color:var(--red); text-shadow:0 0 12px rgba(255,84,112,.6);}
+  .hearts .off{color:#3a3f66;}
+
+  /* Bomb + prompt */
+  .bomb-zone{text-align:center; padding:8px 0 2px; position:relative;}
+  #bombSvg{width:104px; height:104px; filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));}
+  .bomb-shake{animation:bombshake .28s infinite;}
+  @keyframes bombshake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1px) rotate(1.4deg)}
+    50%{transform:translate(-1.6px,1px) rotate(-1.4deg)}75%{transform:translate(1px,1.6px) rotate(.8deg)}100%{transform:translate(0,0) rotate(0)}}
+  #goldenBanner{visibility:hidden; color:#241a00; background:linear-gradient(90deg,var(--gold),#ffb020);
+    font-weight:900; font-size:12.5px; letter-spacing:.14em; border-radius:999px; padding:4px 14px; display:inline-block; margin-top:2px;}
+  #goldenBanner.show{visibility:visible;}
+  .prompt-label{color:var(--dim); font-size:12px; letter-spacing:.22em; text-transform:uppercase; margin:12px 0 8px;}
+  .tiles{display:flex; justify-content:center; gap:8px;}
+  .tile{width:56px; height:64px; border-radius:12px; background:var(--card2); border:2px solid #3a4180;
+    display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:900; color:var(--ink);
+    box-shadow:0 6px 0 #10132c;}
+  .tile.gold{border-color:var(--gold); color:var(--gold); box-shadow:0 6px 0 #4a3800, 0 0 24px rgba(255,217,77,.35);}
+  #chainHint{min-height:20px; color:var(--teal); font-size:13.5px; margin-top:10px; font-weight:600;}
+
+  /* Fuse */
+  .fuse-track{position:relative; height:16px; background:#0a0c1e; border:1px solid #2b3163; border-radius:999px; margin:16px 0 6px; overflow:visible;}
+  #fuseFill{height:100%; width:100%; border-radius:999px; background:linear-gradient(90deg,var(--red),var(--amber2),var(--amber)); transition:none;}
+  #flame{position:absolute; top:50%; width:22px; height:22px; margin-top:-11px; margin-left:-11px; font-size:17px; text-align:center; line-height:22px; pointer-events:none;}
+  #feedback{min-height:26px; text-align:center; font-size:15.5px; font-weight:700; margin:8px 0 4px;}
+  #feedback.good{color:var(--good);} #feedback.bad{color:var(--red);} #feedback.info{color:var(--dim);}
+
+  /* Input */
+  form#playForm{display:flex; gap:10px; margin-top:6px;}
+  #wordInput{flex:1; background:#0a0c1e; border:2px solid #3a4180; color:var(--ink); border-radius:14px;
+    padding:14px 16px; font-size:19px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; outline:none; min-width:0;}
+  #wordInput:focus{border-color:var(--amber);}
+  #wordInput::placeholder{color:#565e8f; text-transform:none; letter-spacing:0; font-weight:500; font-size:15px;}
+  #defuseBtn{flex:0 0 auto; width:auto; margin:0; padding:14px 22px;}
+  .used-strip{margin-top:14px; color:var(--dim); font-size:12.5px; text-align:center; min-height:18px; word-spacing:2px;}
+  .used-strip b{color:#c9cfef; font-weight:600;}
+  #popup{position:fixed; left:50%; top:34%; transform:translate(-50%,-50%); z-index:9; pointer-events:none;
+    font-size:40px; font-weight:900; color:var(--gold); opacity:0; text-shadow:0 4px 24px rgba(0,0,0,.6);}
+  #popup.rise{animation:rise 0.9s ease-out forwards;}
+  @keyframes rise{0%{opacity:0; transform:translate(-50%,-30%) scale(.8);}18%{opacity:1; transform:translate(-50%,-60%) scale(1.08);}
+    100%{opacity:0; transform:translate(-50%,-160%) scale(1);}}
+  .shake{animation:shk .3s;}
+  @keyframes shk{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  #boomFlash{position:fixed; inset:0; background:radial-gradient(circle at 50% 42%, #fff3c4 0%, #ffb020 34%, #ff5470 62%, rgba(20,0,0,.88) 100%);
+    opacity:0; pointer-events:none; z-index:20;}
+  #boomFlash.go{animation:boomA .65s ease-out forwards;}
+  @keyframes boomA{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+
+  /* Game over */
+  .boom-title{font-size:40px; font-weight:900; text-align:center; color:var(--red); letter-spacing:.02em;}
+  .final-score{text-align:center; font-size:17px; color:var(--dim); margin:6px 0 16px;}
+  .final-score b{display:block; font-size:46px; color:var(--amber); line-height:1.1;}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+  .stat{background:var(--card2); border:1px solid #313873; border-radius:12px; padding:10px 14px;}
+  .stat .label{font-size:10.5px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase;}
+  .stat .value{font-size:20px; font-weight:800; margin-top:2px;}
+  .words-box{background:#0a0c1e; border:1px solid #2b3163; border-radius:12px; padding:12px 14px; margin-bottom:18px;
+    font-size:14px; line-height:1.7; color:#c9cfef; word-spacing:3px; max-height:132px; overflow:auto;}
+  .words-box .none{color:var(--dim);}
+  footer{margin-top:14px; text-align:center; color:#565e8f; font-size:12px; line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="danger"></div>
+<div id="boomFlash"></div>
+<div id="popup"></div>
+<div class="wrap">
+  <header>
+    <div class="logo">WORD<b>FUSE</b></div>
+    <button class="icon-btn" id="muteBtn" type="button">SOUND: ON</button>
+  </header>
+
+  <!-- START -->
+  <section id="screen-start" class="card">
+    <h1 class="title">WORD <span class="fuse-word">FUSE</span></h1>
+    <p class="tagline">The bomb is hungry for words. Feed it — fast.</p>
+    <div class="howto">
+      <p><span class="k">1.</span> The bomb shows <span class="k">2–3 letters</span>. Type any word that <span class="k">contains</span> them before the fuse burns out.</p>
+      <p><span class="k">2.</span> Every defuse makes the next fuse <span class="k">shorter</span>. Three burn-outs and it blows. Wrong guesses burn 1.5s of fuse.</p>
+      <p><span class="c">3.</span> Start a word with the <span class="c">last letter</span> of your previous word for a <span class="c">+50% chain bonus</span>. Streaks raise your multiplier.</p>
+      <p><span class="g">4.</span> A <span class="g">golden fuse</span> pays double. No word may be used twice.</p>
+    </div>
+    <button class="btn btn-primary" id="dailyBtn" type="button">DAILY FUSE<small id="dailySub">same bombs for everyone today</small></button>
+    <button class="btn btn-ghost" id="randomBtn" type="button">RANDOM RUN<small>a fresh set of bombs</small></button>
+    <p class="best-line" id="bestLine">No runs yet. Set a score worth beating.</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="card hidden">
+    <div class="hud">
+      <div class="cell"><div class="label">Score</div><div class="value" id="scoreVal">0</div></div>
+      <div class="cell mid"><div class="label">Streak</div><div class="value" id="streakVal">—</div></div>
+      <div class="cell right"><div class="label">Lives</div><div class="hearts" id="heartsVal"></div></div>
+    </div>
+    <div class="bomb-zone">
+      <svg id="bombSvg" viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M78 26 C 88 8, 104 10, 108 4" fill="none" stroke="#ffb020" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="109" cy="5" r="4.5" fill="#ffd94d"/>
+        <rect x="52" y="22" width="30" height="14" rx="4" fill="#565e8f"/>
+        <circle cx="62" cy="76" r="40" fill="#23264d"/>
+        <circle cx="62" cy="76" r="40" fill="none" stroke="#3a4180" stroke-width="3"/>
+        <ellipse cx="47" cy="60" rx="11" ry="7" fill="#454b85" transform="rotate(-32 47 60)"/>
+      </svg>
+      <div><span id="goldenBanner">GOLDEN FUSE — DOUBLE POINTS</span></div>
+      <div class="prompt-label">Type a word containing</div>
+      <div class="tiles" id="tiles"></div>
+      <div id="chainHint"></div>
+    </div>
+    <div class="fuse-track"><div id="fuseFill"></div><div id="flame">✦</div></div>
+    <div id="feedback" class="info">The fuse is lit…</div>
+    <form id="playForm" autocomplete="off">
+      <input id="wordInput" type="text" placeholder="type a word, hit Enter" autocapitalize="none" spellcheck="false" aria-label="Your word">
+      <button class="btn btn-primary" id="defuseBtn" type="submit">DEFUSE</button>
+    </form>
+    <div class="used-strip" id="usedStrip"></div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="screen-over" class="card hidden">
+    <div class="boom-title">BOOM!</div>
+    <p class="final-score">Final score<b id="finalScore">0</b></p>
+    <div class="stats">
+      <div class="stat"><div class="label">Words defused</div><div class="value" id="statWords">0</div></div>
+      <div class="stat"><div class="label">Best streak</div><div class="value" id="statStreak">0</div></div>
+      <div class="stat"><div class="label">Longest word</div><div class="value" id="statLongest">—</div></div>
+      <div class="stat"><div class="label">Golden fuses</div><div class="value" id="statGolden">0</div></div>
+    </div>
+    <div class="words-box" id="wordsBox"></div>
+    <button class="btn btn-primary" id="againBtn" type="button">PLAY AGAIN</button>
+    <button class="btn btn-ghost" id="menuBtn" type="button">MAIN MENU</button>
+  </section>
+
+  <footer>WORD FUSE — a tiny word game in one file.<br>No accounts, no network, no mercy from the fuse.</footer>
+</div>
+<script>
+"use strict";
+/* ============ WORD FUSE — a one-file word game ============
+   The bomb shows 2-3 letters. Type a word containing them
+   before the fuse burns out. Self-contained: no network,
+   no libraries, just this file.                        */
+const RAW_WORDS = `
+about above across action actor afraid after again agency agent agree ahead album alcohol alert alike alive alley allow almost alone along aloud already also alter always amazing among amount amuse analysis ancient anger angle angry animal announce annual another answer any apart apology apparent apple apply approach appropriate april archive area argue arise army around arrange arrest arrive arrow article artist artistic ashamed ask asleep aspect assess asset assist associate assume athlete atmosphere attach attack attempt attend attitude attract audience author autumn available average avoid awake award aware awful awkward
+baby background badge bake balance ball banana band bank barely bargain barrier basic basket bath battle beach beam bean bear beat beauty become beef before begin behave behind believe bell belong below belt bench bend benefit beside best better between beyond bible bid bike bill billion biology bird birth bite black blade blame blank blast bleed bless blind block blood blow blue board boat body boil bold bolt bomb bond bone book boost boot border born borrow boss bottom bounce bound bowl brain branch brave bread break breath breeze brick bridge brief bright bring broad broken brother brown brush bubble bucket budget build bullet bunch burden burn burst bury bush business busy butter button buyer cabin cable cage cake calculate calm camera camp campaign cancel cancer candidate capable capital captain card care career careful carpet carry cart case cash cast castle catch cattle cause cease celebrate cell center century certain chain chair challenge champion chance change chaos chapter charge charm chart chase cheap check cheese chest chicken chief child choice choose church cigarette circle citizen city civil claim class clean clear clearly clerk clever click client climate climb clock close cloth cloud club coach coast code coffee coin cold collapse colleague collect college color column combat comedy comfort company compare compete complain complete complex component computer concentrate concept concern concert conclude condition conference confidence confirm conflict confuse congress connect conscious consider consist constant consult consumer contact contain content contest context continue contract control convenience cook cookie cool cope copy core corn corner correct cost cotton couch could council count county couple course court cousin cover crack craft crash crazy cream create credit crew crime crisis criteria critic crop cross crowd crucial cry culture cure curious current curtain curve custom cycle
+daily damage dance danger dark data date daughter dawn dead deal dear death debate decade decide declare deep deer defeat defend defendant define degree delay deliver demand democracy depend deposit depth deputy derive describe desert design desire desk despite detail detect determine develop device diagram dialogue diamond diet differ difficult digital dimension dinner direct direction dirt dirty discover discuss disease dish dismiss display distance distinct distribute district dive divide doctor document dollar domain door double doubt dough dozen draft drag drama draw dream dress drift drill drink drive drop drum duck dull dump dust duty eager ear early earn earth ease easily east easy echo ecology economy edge edit education effort egg eight either elbow elder elect element elephant else email embrace emerge emotion emphasis employ empty enable encounter enemy energy enforce engage engine engineer english enhance enjoy enough ensure enter entire entry environment equal equipment era error escape especially essay essential establish estate estimate ethics evening event every evidence evil exact exam example exceed excellent except exchange excite excuse exercise exhibit exist exit expect expense experience expert explain explore explosion export expose express extend extra extreme eye
+fabric face fact factor factory fail fair faith fall false familiar family famous fancy farm fashion fast fate father fault favor fear feather february feature federal fee feed feel fellow fence few fiber fiction field fierce fifth fight figure file fill film final finance find fine finger finish fire firm first fiscal fish fishing fitness fix flag flame flash flat flavor flee flesh flight float flood floor flow flu fly focus fog fold folk follow food foot force foreign forest forget fork form formal format former forth fortune forward found foundation frame framework free freeze frequent fresh friction friend frog front frost fruit fuel full function fund fundamental funeral funny furniture further future
+gain galaxy gallery game gap garage garden gas gate gather gear gender gene general generate generation gentle gentleman geography gesture ghost giant gift girl glad glance glass global glove goal goat gold golf good government grab grace grade grain grand grant grape graph grasp grass grateful gray great green greet grid grief grin grip grocery ground group grow growth guarantee guard guess guest guide guilty guitar gym
+habit hair half hall hand handle hang happen happy hard harm hate hazard head health hear heart heat heaven heavy heel height helicopter hell hello helmet help herb here hero hey hidden high highlight highway hill hint hip hire history hit hockey hold hole holiday holy home honest honor hope horizon horror horse hospital host hot hotel hour house however huge human humor hunt hurry hurt husband
+ice icon idea identify identity idle ignore ill illegal illustrate image imagine immediate impact implement important impose improve incentive inch incident include income increase index indicate industry infant infection inflation influence inform ingredient initial inner input inquiry insect inside insight insist inspire install instance instead instrument insurance intellectual intelligence intend intense interaction interest internal international internet interpret interrupt interview introduce invent invest investigate invite involve iron island issue item jacket january jazz jeans jet job join joint joke journal journey joy judge juice jump june junior justice justify
+keen keep key kick kid kill kind king kiss kitchen knee knife knock know knowledge
+label labor lack ladder lady lake lamp land landscape lane language large largely laser last late laugh laundry law lawn lawsuit layer lazy lead leader leaf league lean learn least leather leave lecture left legal legend legislation lemon lend length lens less lesson letter level liberal library license lie life lift light like likely limit line link lion list listen literally literature little live load loan local locate lock log logic lonely long look loose lose loss loud love lovely lover lower luck luggage lunch lung luxury
+machine mad magazine magic mail main major make male mall manage manner many map margin marine mark market marriage married mask mass master match material math matter maybe meal mean meanwhile measure meat mechanism media medical medicine medium meet member memory mental mention menu merely mess metal meter method middle might mild mile military milk mill mind mine minister minor minute miracle mirror miss missile mission mistake mix mode model modest mom moment money monitor month mood moon moral more moreover morning mortgage most mother motion motor mount mouse mouth move movie much multiple murder muscle museum music must mutual myself mysterious myth
+nail naked name narrative narrow nation native natural nature near nearby nearly neck need negative negotiate neighbor neither nerve net network never nevertheless news next nice night nine noble nobody nod noise nomination none nonetheless nor normal north nose note nothing notice notion novel now nuclear number numerous nurse nut
+object obligation observation observe obtain obvious occasion occupy occur ocean odd off offense offer officer official often oil old olympic once one ongoing onion online only onto open operate opinion opponent opportunity oppose option orange order ordinary organ organic organization origin other otherwise ought outcome outer outlet outline output outside oven over overall owe own owner
+pace pack package page pain paint pair palace pale panel panic paper parent park parking part participant participate particular partly partner party pass passage passenger passion past patch path patient pattern pause pay payment peace peak peanut peer pen penalty pension people pepper percent perfect perform perhaps period permanent permit person personal perspective persuade pet phase phenomenon philosophy phone photo phrase physical piano pick picture pie piece pig pile pilot pin pink pipe pitch place plain plan plane planet planning plant plastic plate platform play please pleasure plenty plot plus pocket poem poet point police policy political poll pollution pool poor pop popular population port pose position positive possess possibility post pot potato potential pound pour poverty powder power practical praise pray precise predict prefer pregnancy premise preparation prepare presence present president press pressure pretend prevent previous price pride priest primarily primary prime principal print prior prison private prize probably problem procedure proceed process produce product profession professional professor profile profit program progress project promise promote prompt proof proper property proposal propose prospect protect proud prove provide psychology public publication publish pull punishment purchase pure purpose pursue push put puzzle
+qualify quality quarter queen question quick quietly quit quite quota quote
+race racial radio rail rain raise range rank rapid rare rate rather ratio raw reach react read ready real realm rear reason rebel recall receive recent recess recipe recognition recognize recommend record recover red reduce refer reflect reform refuse regard region register regular regulate reinforce reject relate relationship relax release relevant relief rely remain remember remind remote remove render rent repair repeat replace reply report represent republic request require rescue research resemble reservation resident resist resolution resolve resort resource respect respond response responsibility rest restaurant restore restrict result resume retain retire return reveal revenue review revolution reward rice rich rid ride rifle right ring riot rise risk rival river road rock role roll romantic roof room root rope rough round route row rub rude rule rumor run rural rush
+sacred sad safe sail salary sale salt same sample sanction sand save say scale scan scandal scare scene schedule scheme scholar school science scope score scratch screen script sea search season seat second secret section sector secure see seed seek seem segment seize select self sell senator send senior sense sensitive sentence separate sequence series serious serve service session set setting settle settlement seven several severe sex shade shadow shake shall shame shape share sharp sheep sheet shelf shell shelter shift shine ship shirt shock shoe shoot shop shore short shot should shoulder shout show shower shut shy sick side sigh sight sign signal significance silent silk silly silver similar simple since sing single sink sir sister sit site situation six size ski skill skin skirt sky slave sleep slice slight slim slip slope slow small smart smell smile smoke smooth snake snap snow soccer social society sock sodium soft software soil solar soldier solid solution solve some son song soon sophisticated sorry sort soul sound soup source south space spare speak special species specific speech speed spend sphere spill spin spirit split spokesman sponsor spoon sport spot spread spring square squeeze stability stable staff stage stair stand standard star stare start state statement station status stay steady steal steel steer stem step stick still stir stock stomach stone stop store storm story stove straight strain strange strategy stream street strength stress stretch strict strike string strip stroke strong structure student studio study stuff stupid style subject submit substance succeed such sudden suffer sugar suggest suicide suit summer summit super supply support suppose supreme sure surface surgery surprise surround survey survive suspect sustain swear sweat sweep sweet swim swing symbol sympathy symptom system
+table tactic tail take tale talent talk tall tank tap target task taste tax tea teach team tear technical technique technology teen telephone telescope tell temperature temple temporary ten tend tennis tension tent term terrible territory terror test text than thank that their theme themselves then theory therapy therefore thick thief thin thing think third those though thought thousand threat three throat through throw thus ticket tide tie tight time tin tiny tip tire title tobacco today toe together tomato tomorrow ton tone tongue tonight tool tooth top topic toss total touch tough tour toward towel tower town toy trace track trade tradition traffic trail train transfer transform translate transmit transport travel tray treasure treat treaty tree trend trial tribe trick trigger trim trip troop trouble truck true truly trunk trust truth try tube tumor tune tunnel turn twelve twenty twice twin two typical
+ugly ultimate unable uncertain uncle under undergo uniform union unique unit united universe unknown unless unlike unlikely until unusual upon upper urban urge use used useful user usual utility
+vacation valley valuable value van variable variety various vary vast vegetable vehicle venture version versus very vessel veteran via victim victory view village violate violence violent virtually virus visible vision visit visual vital voice volume volunteer vote voter vulnerable
+wage wait wake walk wall wander want war warm warn wash waste watch water wave way weak wealth weapon wear weather web wedding week weekend weigh weird welcome welfare well west western wet what whatever wheat wheel when whenever where whereas whether which while whip whisper white who whole whom whose why wide wife wild will win wind window wine wing winner winter wipe wire wisdom wise wish withdraw within without witness wolf woman wonder wood word work worker world worried worry worse worship worth would wound wrap write wrong
+yard yeah year yell yellow yes yesterday yet yield young your yours yourself youth zone zoo
+`;
+const WORDS = RAW_WORDS.toLowerCase().split(/\s+/).filter(Boolean);
+const DICT = new Set(WORDS);
+const _chunkCache = new Map();
+function countContaining(chunk){
+  if(_chunkCache.has(chunk)) return _chunkCache.get(chunk);
+  let n = 0;
+  for(const w of WORDS){ if(w.indexOf(chunk) !== -1) n++; }
+  _chunkCache.set(chunk, n);
+  return n;
+}
+
+/* ---------- tiny synth (WebAudio, no files) ---------- */
+let AC = null, muted = false;
+function beep(freq, dur, type, vol, delay){
+  if(muted) return;
+  try{
+    if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + (delay || 0);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.07, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){ /* audio unavailable — game on, silently */ }
+}
+const sfx = {
+  pop(){ beep(620, .09, "sine", .08); beep(930, .12, "sine", .07, .06); },
+  chain(){ beep(740, .08, "triangle", .09); beep(1108, .14, "triangle", .08, .07); },
+  bad(){ beep(150, .16, "square", .05); },
+  tick(){ beep(1250, .04, "sine", .035); },
+  boom(){ beep(220, .5, "sawtooth", .12); beep(55, .8, "sine", .16, .02); beep(38, 1.0, "square", .08, .05); }
+};
+
+/* ---------- helpers ---------- */
+const el = id => document.getElementById(id);
+const screens = { start: el("screen-start"), game: el("screen-game"), over: el("screen-over") };
+function show(name){
+  for(const k in screens) screens[k].classList.toggle("hidden", k !== name);
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let BEST = 0;
+try{ BEST = parseInt(localStorage.getItem("wordfuse-best") || "0", 10) || 0; }catch(e){}
+
+/* ---------- game state ---------- */
+const G = {
+  playing:false, mode:"random", rng:Math.random,
+  score:0, streak:0, bestStreak:0, lives:3,
+  used:new Set(), usedList:[], chunk:"", golden:false,
+  fuseDur:10, deadline:0, timer:null, locked:false,
+  lastLetter:"", wordsCount:0, goldenCount:0, longest:"",
+  promptsServed:0, nextGoldenAt:6, lastTickSec:-1, hiddenAt:0
+};
+const START_FUSE = 10, MIN_FUSE = 3.5, FUSE_STEP = 0.3, PENALTY_MS = 1500;
+
+function todaySeed(){
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function multFor(streak){ return 1 + Math.min(Math.max(streak - 1, 0), 8) * 0.25; }
+function fmtMult(m){ return "×" + (Math.round(m * 100) / 100).toString(); }
+
+/* ---------- rendering ---------- */
+function renderHUD(){
+  el("scoreVal").textContent = G.score;
+  el("streakVal").textContent = G.streak > 0 ? fmtMult(multFor(G.streak)) + " · " + G.streak + " streak" : "—";
+  let h = "";
+  for(let i = 0; i < 3; i++) h += '<span class="' + (i < G.lives ? "on" : "off") + '">♥</span>';
+  el("heartsVal").innerHTML = h;
+}
+function renderTiles(){
+  el("tiles").innerHTML = G.chunk.split("").map(ch =>
+    '<div class="tile' + (G.golden ? " gold" : "") + '">' + ch.toUpperCase() + "</div>").join("");
+  el("goldenBanner").classList.toggle("show", G.golden);
+  el("chainHint").textContent = G.lastLetter
+    ? "Chain bonus: start with “" + G.lastLetter.toUpperCase() + "” for +50%"
+    : "";
+}
+function renderUsed(){
+  const tail = G.usedList.slice(-8);
+  el("usedStrip").innerHTML = tail.length
+    ? "Defused: " + tail.map(w => "<b>" + w.toUpperCase() + "</b>").join(" · ")
+    : "";
+}
+function setFeedback(msg, kind){
+  const f = el("feedback");
+  f.textContent = msg; f.className = kind || "info";
+}
+function popupScore(text){
+  const p = el("popup");
+  p.textContent = text;
+  p.classList.remove("rise"); void p.offsetWidth; p.classList.add("rise");
+}
+function updateBestLine(){
+  el("bestLine").innerHTML = BEST > 0
+    ? "Best score so far: <b>" + BEST + "</b> — beat it if you can."
+    : "No runs yet. Set a score worth beating.";
+}
+
+/* ---------- prompt generation ---------- */
+function genChunk(){
+  for(let tries = 0; tries < 90; tries++){
+    const w = WORDS[Math.floor(G.rng() * WORDS.length)];
+    if(w.length < 5) continue;
+    const len = G.rng() < 0.62 ? 2 : 3;
+    const start = Math.floor(G.rng() * (w.length - len));
+    const c = w.substr(start, len);
+    if(c === G.chunk) continue;
+    const need = len === 2 ? 15 : 8;
+    if(countContaining(c) >= need) return c;
+  }
+  return "ar"; /* ultra-safe fallback: 100+ words contain it */
+}
+
+/* ---------- fuse loop ---------- */
+function startFuse(){
+  stopFuse();
+  G.lastTickSec = -1;
+  G.timer = setInterval(tickFuse, 50);
+  tickFuse();
+}
+function stopFuse(){ if(G.timer){ clearInterval(G.timer); G.timer = null; } }
+function tickFuse(){
+  if(!G.playing) return;
+  const left = G.deadline - performance.now();
+  const total = G.fuseDur * 1000;
+  const frac = Math.max(0, Math.min(1, left / total));
+  el("fuseFill").style.width = (frac * 100) + "%";
+  el("flame").style.left = (frac * 100) + "%";
+  el("danger").style.opacity = frac < 0.35 ? String((0.35 - frac) * 2.1) : "0";
+  el("bombSvg").classList.toggle("bomb-shake", frac < 0.3 && left > 0);
+  const sec = Math.ceil(left / 1000);
+  if(left < 3200 && left > 0 && sec !== G.lastTickSec){ G.lastTickSec = sec; sfx.tick(); }
+  if(left <= 0) onTimeout();
+}
+
+/* ---------- flow ---------- */
+function startGame(mode){
+  G.mode = mode;
+  const seed = mode === "daily" ? todaySeed() : (Date.now() % 2147483646) + 1;
+  G.rng = mulberry32(seed);
+  G.score = 0; G.streak = 0; G.bestStreak = 0; G.lives = 3;
+  G.used = new Set(); G.usedList = [];
+  G.chunk = ""; G.lastLetter = ""; G.longest = "";
+  G.wordsCount = 0; G.goldenCount = 0; G.promptsServed = 0;
+  G.fuseDur = START_FUSE;
+  G.nextGoldenAt = 5 + Math.floor(G.rng() * 3);
+  G.playing = true; G.locked = false;
+  show("game");
+  renderHUD(); renderUsed();
+  newPrompt();
+}
+function newPrompt(){
+  G.promptsServed++;
+  G.golden = G.promptsServed === G.nextGoldenAt;
+  if(G.golden) G.nextGoldenAt += 6 + Math.floor(G.rng() * 4);
+  G.chunk = genChunk();
+  renderTiles();
+  setFeedback(G.golden ? "A golden fuse! This one pays double." : "The fuse is lit…", "info");
+  const inp = el("wordInput"); inp.value = "";
+  G.deadline = performance.now() + G.fuseDur * 1000;
+  startFuse();
+  try{ inp.focus(); }catch(e){}
+}
+function penalize(msg){
+  setFeedback(msg, "bad");
+  sfx.bad();
+  const inp = el("wordInput");
+  inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+  G.deadline -= PENALTY_MS;
+  tickFuse();
+}
+function acceptWord(w){
+  G.locked = true;
+  stopFuse();
+  G.used.add(w); G.usedList.push(w); G.wordsCount++;
+  G.streak++; if(G.streak > G.bestStreak) G.bestStreak = G.streak;
+  let pts = Math.round(w.length * 10 * multFor(G.streak));
+  let note = "";
+  if(G.lastLetter && w.charAt(0) === G.lastLetter){ pts = Math.round(pts * 1.5); note = " CHAIN +50%!"; }
+  if(G.golden){ pts *= 2; G.goldenCount++; note += " GOLD ×2!"; }
+  G.score += pts;
+  if(w.length > G.longest.length) G.longest = w;
+  G.lastLetter = w.charAt(w.length - 1);
+  setFeedback("“" + w.toUpperCase() + "” defused! +" + pts + note, "good");
+  popupScore("+" + pts);
+  if(note) sfx.chain(); else sfx.pop();
+  renderHUD(); renderUsed();
+  el("danger").style.opacity = "0";
+  el("bombSvg").classList.remove("bomb-shake");
+  G.fuseDur = Math.max(MIN_FUSE, G.fuseDur - FUSE_STEP);
+  setTimeout(() => { G.locked = false; if(G.playing) newPrompt(); }, 430);
+}
+function handleGuess(){
+  if(!G.playing || G.locked) return;
+  const inp = el("wordInput");
+  const w = inp.value.trim().toLowerCase();
+  inp.value = "";
+  if(!w) return;
+  if(/[^a-z]/.test(w)) return penalize("Letters only, please.");
+  if(w.length < 3) return penalize("Too short — words need 3+ letters.");
+  if(w.indexOf(G.chunk) === -1) return penalize("No “" + G.chunk.toUpperCase() + "” in that word — it has to contain the letters!");
+  if(G.used.has(w)) return penalize("Already used — no repeats!");
+  if(!DICT.has(w)) return penalize("Not in the word vault. Try another!");
+  acceptWord(w);
+}
+function onTimeout(){
+  stopFuse();
+  if(!G.playing) return;
+  G.lives--; G.streak = 0; G.lastLetter = "";
+  renderHUD();
+  sfx.boom();
+  const bf = el("boomFlash");
+  bf.classList.remove("go"); void bf.offsetWidth; bf.classList.add("go");
+  el("danger").style.opacity = "0";
+  el("bombSvg").classList.remove("bomb-shake");
+  if(G.lives <= 0){ endGame(); return; }
+  setFeedback("BOOM! That one got away. " + G.lives + (G.lives === 1 ? " life" : " lives") + " left.", "bad");
+  G.locked = true;
+  setTimeout(() => { G.locked = false; if(G.playing) newPrompt(); }, 950);
+}
+function endGame(){
+  G.playing = false;
+  stopFuse();
+  if(G.score > BEST){
+    BEST = G.score;
+    try{ localStorage.setItem("wordfuse-best", String(BEST)); }catch(e){}
+  }
+  el("finalScore").textContent = G.score;
+  el("statWords").textContent = G.wordsCount;
+  el("statStreak").textContent = G.bestStreak;
+  el("statLongest").textContent = G.longest ? G.longest.toUpperCase() + " (" + G.longest.length + ")" : "—";
+  el("statGolden").textContent = G.goldenCount;
+  el("wordsBox").innerHTML = G.usedList.length
+    ? G.usedList.map(w => w.toUpperCase()).join(" · ")
+    : '<span class="none">No words defused. The bomb sends its regards.</span>';
+  updateBestLine();
+  show("over");
+}
+
+/* ---------- wiring ---------- */
+el("playForm").addEventListener("submit", e => { e.preventDefault(); handleGuess(); });
+el("dailyBtn").addEventListener("click", () => startGame("daily"));
+el("randomBtn").addEventListener("click", () => startGame("random"));
+el("againBtn").addEventListener("click", () => startGame(G.mode));
+el("menuBtn").addEventListener("click", () => { G.playing = false; stopFuse(); show("start"); });
+el("muteBtn").addEventListener("click", () => {
+  muted = !muted;
+  el("muteBtn").textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+});
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ G.hiddenAt = performance.now(); }
+  else if(G.playing && G.hiddenAt){
+    G.deadline += performance.now() - G.hiddenAt; /* don't punish tab-switching */
+    G.hiddenAt = 0;
+  }
+});
+el("dailySub").textContent = "same bombs for everyone — " +
+  new Date().toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
+updateBestLine();
+
+/* test hook (harmless in production) */
+window.WORDFUSE = { G, DICT, WORDS, startGame, handleGuess, newPrompt, onTimeout, countContaining, genChunk };
+</script>
+</body>
+</html>
